@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Curricular – //Colocas el nombre//</title>
+
+<style>
+    body {
+        font-family: "Segoe UI", sans-serif;
+        background: #f5f7fb;
+        margin: 0;
+        padding: 20px;
+        color: #333;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .malla {
+        display: grid;
+        grid-auto-flow: column;
+        gap: 20px;
+        overflow-x: auto;
+    }
+
+    .ciclo {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 15px;
+        min-width: 220px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    .ciclo h2 {
+        text-align: center;
+        font-size: 18px;
+        margin-bottom: 12px;
+        color: #555;
+    }
+
+    .materia {
+        padding: 10px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        background: #e8ecf7;
+        cursor: pointer;
+        position: relative;
+        transition: all 0.2s ease;
+    }
+
+    .materia:hover {
+        background: #dde3f5;
+    }
+
+    .materia.aprobada {
+        background: #cdeed8;
+        text-decoration: line-through;
+        color: #2f6b43;
+    }
+
+    .materia.bloqueada {
+        background: #f0f0f0;
+        color: #999;
+        cursor: not-allowed;
+    }
+
+    .materia.bloqueada::after {
+        content: "ℹ";
+        position: absolute;
+        right: 10px;
+        top: 8px;
+        font-size: 14px;
+    }
+
+    .tooltip {
+        display: none;
+        position: absolute;
+        background: #333;
+        color: #fff;
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        top: 110%;
+        left: 0;
+        z-index: 10;
+        width: max-content;
+        max-width: 200px;
+    }
+
+    .materia.bloqueada:hover .tooltip {
+        display: block;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Malla Curricular – //Colocas el nombre//</h1>
+
+<div class="malla" id="malla"></div>
+
+<script>
+/* =========================================================
+   //Escribes la estructura de la malla//
+   Puedes modificar libremente esta sección
+   ========================================================= */
+
+const mallaData = [
+    {
+        ciclo: "1° Ciclo",
+        materias: [
+            { id: "mat1", nombre: "Matemáticas I", requisitos: [] },
+            { id: "prog1", nombre: "Programación I", requisitos: [] },
+            { id: "intro", nombre: "Introducción a la carrera", requisitos: [] }
+        ]
+    },
+    {
+        ciclo: "2° Ciclo",
+        materias: [
+            { id: "mat2", nombre: "Matemáticas II", requisitos: ["mat1"] },
+            { id: "prog2", nombre: "Programación II", requisitos: ["prog1"] }
+        ]
+    },
+    {
+        ciclo: "3° Ciclo",
+        materias: [
+            { id: "estructuras", nombre: "Estructuras de Datos", requisitos: ["prog2"] },
+            { id: "estadistica", nombre: "Estadística", requisitos: ["mat2"] }
+        ]
+    }
+];
+
+/* ========================================================= */
+
+const mallaDiv = document.getElementById("malla");
+let progreso = JSON.parse(localStorage.getItem("mallaProgreso")) || {};
+
+function guardarProgreso() {
+    localStorage.setItem("mallaProgreso", JSON.stringify(progreso));
+}
+
+function requisitosAprobados(requisitos) {
+    return requisitos.every(r => progreso[r]);
+}
+
+function renderMalla() {
+    mallaDiv.innerHTML = "";
+
+    mallaData.forEach(ciclo => {
+        const cicloDiv = document.createElement("div");
+        cicloDiv.className = "ciclo";
+
+        const titulo = document.createElement("h2");
+        titulo.textContent = ciclo.ciclo;
+        cicloDiv.appendChild(titulo);
+
+        ciclo.materias.forEach(materia => {
+            const matDiv = document.createElement("div");
+            matDiv.className = "materia";
+            matDiv.textContent = materia.nombre;
+
+            const aprobada = progreso[materia.id];
+            const desbloqueada = requisitosAprobados(materia.requisitos);
+
+            if (aprobada) {
+                matDiv.classList.add("aprobada");
+            } else if (!desbloqueada) {
+                matDiv.classList.add("bloqueada");
+
+                const tooltip = document.createElement("div");
+                tooltip.className = "tooltip";
+                tooltip.textContent =
+                    "Falta aprobar: " +
+                    materia.requisitos
+                        .filter(r => !progreso[r])
+                        .map(r => obtenerNombre(r))
+                        .join(", ");
+                matDiv.appendChild(tooltip);
+            }
+
+            matDiv.addEventListener("click", () => {
+                if (!desbloqueada) return;
+                progreso[materia.id] = !progreso[materia.id];
+                guardarProgreso();
+                renderMalla();
+            });
+
+            cicloDiv.appendChild(matDiv);
+        });
+
+        mallaDiv.appendChild(cicloDiv);
+    });
+}
+
+function obtenerNombre(id) {
+    for (const ciclo of mallaData) {
+        for (const mat of ciclo.materias) {
+            if (mat.id === id) return mat.nombre;
+        }
+    }
+    return id;
+}
+
+renderMalla();
+</script>
+
+</body>
+</html>
